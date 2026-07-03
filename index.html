@@ -69,6 +69,12 @@
         firebase.initializeApp(firebaseConfig);
         auth = firebase.auth();
         db = firebase.firestore();
+        
+        // تفعيل ميزة الاستمرارية والعمل في الخلفية دون إنترنت بشكل رسمي
+        db.enablePersistence().catch((err) => {
+          console.warn("مزامنة Firestore غير المتصلة مفعّلة في نافذة أخرى أو غير مدعومة حالياً:", err.code);
+        });
+
         appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
         isFirebaseConfigured = true;
       }
@@ -76,7 +82,6 @@
       console.warn("إعدادات Firebase غير متوفرة خارج المنصة، سيتم تفعيل نظام الحفظ المحلي المستمر LocalStorage تلقائياً.");
     }
 
-    // الأيقونات التفاعلية المدمجة
     const Icons = {
       Plus: () => (
         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -103,11 +108,11 @@
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
         </svg>
       ),
-      Database: ({ connected }) => (
+      Database: ({ configured, active }) => (
         <span className="flex items-center gap-2 text-xs bg-slate-900 px-3 py-1.5 rounded-full border border-slate-800">
-          <span className={`w-2 h-2 rounded-full ${connected ? 'bg-emerald-500 animate-pulse' : 'bg-indigo-500 animate-pulse'}`}></span>
+          <span className={`w-2 h-2 rounded-full ${active ? 'bg-emerald-500 animate-pulse' : configured ? 'bg-amber-500' : 'bg-indigo-500 animate-pulse'}`}></span>
           <span className="text-slate-400 font-medium text-[11px]">
-            {connected ? 'حفظ تلقائي سحابي نشط' : 'حفظ محلي فوري وآمن (مستمر)'}
+            {active ? 'حفظ تلقائي سحابي نشط' : configured ? 'نمط التشغيل الذاتي (حفظ محلي مستمر)' : 'حفظ محلي فوري وآمن'}
           </span>
         </span>
       ),
@@ -123,7 +128,6 @@
       )
     };
 
-    // مؤثرات صوتية تفاعلية للقرعة
     const playTickSound = () => {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -162,6 +166,7 @@
       const [user, setUser] = React.useState(null);
       const [loading, setLoading] = React.useState(true);
       const [activeRoomId, setActiveRoomId] = React.useState('room1');
+      const [cloudActive, setCloudActive] = React.useState(false);
       
       const defaultRooms = {
         room1: {
@@ -199,6 +204,9 @@
       const [showLeaderboard, setShowLeaderboard] = React.useState(false);
       const [isEditingRoomName, setIsEditingRoomName] = React.useState(false);
       const [editedRoomName, setEditedRoomName] = React.useState('');
+      
+      // نافذة تأكيد تصفير النقاط بدلاً من confirm الممنوع
+      const [showResetConfirm, setShowResetConfirm] = React.useState(false);
 
       const [primaryWinner, setPrimaryWinner] = React.useState(null);
       const [secondaryWinner, setSecondaryWinner] = React.useState(null);
@@ -208,7 +216,6 @@
       const primaryWheelAngleRef = React.useRef(0);
       const secondaryWheelAngleRef = React.useRef(0);
 
-      // تسجيل الدخول والتوثيق الآمن في حال وجود Firebase
       React.useEffect(() => {
         if (!isFirebaseConfigured) {
           setUser({ uid: 'local-trainer' });
@@ -231,12 +238,12 @@
         return () => unsubscribe();
       }, []);
 
-      // جلب البيانات واستخدام الحفظ الاحتياطي في حال عدم الاتصال بـ Firebase
       React.useEffect(() => {
         if (!user) return;
 
-        if (!isFirebaseConfigured) {
-          // جلب البيانات محلياً من المتصفح مباشرة (الأسماء والدرجات المحدثة)
+        // مهلة حماية لتفادي تعليق الصفحة إذا كان اتصال Firebase بطيئاً أو مقطوعاً
+        const timeoutId = setTimeout(() => {
+          console.warn("استجابة Firestore تأخرت، تفعيل الحفظ المحلي الفوري لتفادي تعليق الصفحة.");
           const localData = localStorage.getItem('training_draw_rooms_v2');
           if (localData) {
             try {
@@ -248,43 +255,74 @@
             setRooms(defaultRooms);
           }
           setLoading(false);
+        }, 2500);
+
+        if (!isFirebaseConfigured) {
+          const localData = localStorage.getItem('training_draw_rooms_v2');
+          if (localData) {
+            try {
+              setRooms(JSON.parse(localData));
+            } catch (e) {
+              setRooms(defaultRooms);
+            }
+          } else {
+            setRooms(defaultRooms);
+          }
+          clearTimeout(timeoutId);
+          setLoading(false);
           return;
         }
 
-        // في حال توفر Firebase داخل المنصة
+        // إرسال طلب واشتراك لحظي مع حماية الفشل للاتصال بـ Firebase
         const docRef = db.doc(`artifacts/${appId}/users/${user.uid}/trainingData/roomsState`);
         const unsubscribe = docRef.onSnapshot((docSnap) => {
+          clearTimeout(timeoutId);
           if (docSnap.exists) {
             const fetchedData = docSnap.data().rooms;
             if (fetchedData) {
               setRooms(fetchedData);
+              localStorage.setItem('training_draw_rooms_v2', JSON.stringify(fetchedData));
             }
           } else {
             docRef.set({ rooms: defaultRooms });
           }
+          setCloudActive(true);
           setLoading(false);
         }, (error) => {
-          console.error("خطأ في الاتصال بقاعدة البيانات:", error);
+          console.warn("تعذر الوصول لـ Firestore بسبب قيود الشبكة؛ العمل مستمر بالنمط المحلي:", error);
+          clearTimeout(timeoutId);
+          
+          const localData = localStorage.getItem('training_draw_rooms_v2');
+          if (localData) {
+            try {
+              setRooms(JSON.parse(localData));
+            } catch (e) {}
+          }
+          setCloudActive(false);
           setLoading(false);
         });
 
-        return () => unsubscribe();
+        return () => {
+          clearTimeout(timeoutId);
+          unsubscribe();
+        };
       }, [user]);
 
-      // حفظ البيانات بشكل موحد ذكي
       const saveRoomsState = async (updatedRooms) => {
         setRooms(updatedRooms);
         
-        // حفظ محلي دائم بالمتصفح
+        // حفظ محلي دائم بالمتصفح فورياً
         localStorage.setItem('training_draw_rooms_v2', JSON.stringify(updatedRooms));
 
-        // حفظ سحابي إن وجد
+        // حفظ سحابي إن وجد مع منع استيقاف واجهة المستخدم
         if (isFirebaseConfigured && user) {
           try {
             const docRef = db.doc(`artifacts/${appId}/users/${user.uid}/trainingData/roomsState`);
-            await docRef.set({ rooms: updatedRooms });
+            await docRef.set({ rooms: updatedRooms }).catch(err => {
+              console.warn("لم تتم المزامنة الفورية مع السيرفر، تم حفظ التغييرات محلياً بنجاح:", err);
+            });
           } catch (error) {
-            console.error("تعذر حفظ التغييرات سحابياً:", error);
+            console.warn("تعذر حفظ التغييرات سحابياً:", error);
           }
         }
       };
@@ -411,9 +449,9 @@
           }
         };
         saveRoomsState(updated);
+        setShowResetConfirm(false);
       };
 
-      // دوران العجلة الأساسية
       const spinPrimaryWheel = () => {
         if (isSpinningPrimary || isSpinningSecondary) return;
         if (currentRoom.trainees.length === 0) return;
@@ -456,7 +494,6 @@
         requestAnimationFrame(animate);
       };
 
-      // دوران العجلة الفرعية
       const spinSecondaryWheel = () => {
         if (isSpinningPrimary || isSpinningSecondary) return;
         
@@ -501,7 +538,6 @@
         requestAnimationFrame(animate);
       };
 
-      // سحب تفاعلي مزدوج متكامل ومتزامن
       const spinBothWheelsSynchronized = () => {
         if (isSpinningPrimary || isSpinningSecondary) return;
         if (currentRoom.trainees.length < 2) return;
@@ -582,7 +618,7 @@
         return (
           <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white" dir="rtl">
             <div className="w-16 h-16 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mb-4"></div>
-            <p className="text-indigo-300 animate-pulse text-lg font-medium">جاري مزامنة بياناتك التدريبية مع السحابة...</p>
+            <p className="text-indigo-300 animate-pulse text-lg font-medium">جاري مزامنة وتهيئة البيانات التدريبية بشكل آمن...</p>
           </div>
         );
       }
@@ -604,13 +640,14 @@
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <Icons.Database connected={isFirebaseConfigured} />
+                <Icons.Database configured={isFirebaseConfigured} active={cloudActive} />
               </div>
             </div>
           </header>
 
           <main className="max-w-7xl mx-auto p-4 lg:p-6 space-y-6">
 
+            {}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {Object.keys(rooms).map((roomId) => {
                 const isActive = activeRoomId === roomId;
@@ -653,6 +690,7 @@
               })}
             </div>
 
+            {}
             <div className="bg-slate-900/30 border border-slate-900 rounded-3xl p-5 backdrop-blur-sm flex flex-col md:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-3 w-full md:w-auto">
                 {isEditingRoomName ? (
@@ -712,6 +750,7 @@
               </div>
             </div>
 
+            {}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               
               <div className="lg:col-span-4 bg-slate-950/40 border border-slate-900 rounded-3xl p-5 flex flex-col max-h-[700px] overflow-hidden">
@@ -819,6 +858,7 @@
                 </div>
               </div>
 
+              {}
               <div className="lg:col-span-8 flex flex-col gap-6">
                 
                 {(primaryWinner || secondaryWinner) && (
@@ -955,6 +995,7 @@
 
           </main>
 
+          {}
           {showBulkAdd && (
             <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
               <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-lg p-6 relative animate-zoomIn">
@@ -992,6 +1033,7 @@
             </div>
           )}
 
+          {}
           {showLeaderboard && (
             <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
               <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-2xl p-6 relative animate-zoomIn max-h-[90vh] flex flex-col">
@@ -1088,11 +1130,7 @@
 
                 <div className="pt-4 border-t border-slate-800 flex justify-between items-center gap-4">
                   <button
-                    onClick={() => {
-                      if (confirm('هل أنت متأكد من تصفير كافة درجات المتدربين في هذه القاعة؟')) {
-                        handleResetScores();
-                      }
-                    }}
+                    onClick={() => setShowResetConfirm(true)}
                     className="bg-rose-500/10 hover:bg-rose-500 hover:text-white text-rose-400 px-4 py-2 rounded-xl text-xs font-bold border border-rose-500/20 transition-all"
                   >
                     تصفير جميع درجات القاعة
@@ -1102,6 +1140,35 @@
                     className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl text-xs font-bold transition-all"
                   >
                     حفظ العرض والعودة
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {}
+          {showResetConfirm && (
+            <div className="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+              <div className="bg-slate-900 border border-red-500/30 rounded-3xl w-full max-w-md p-6 text-center animate-zoomIn">
+                <div className="w-16 h-16 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center justify-center mx-auto mb-4 text-red-500 text-3xl">
+                  ⚠
+                </div>
+                <h3 className="text-lg font-bold text-slate-100 mb-2">تأكيد تصفير درجات القاعة</h3>
+                <p className="text-xs text-slate-400 mb-6">
+                  هل أنت متأكد تماماً من تصفير كافة درجات المتدربين في هذه القاعة؟ هذه العملية لا يمكن التراجع عنها.
+                </p>
+                <div className="flex items-center justify-center gap-3">
+                  <button
+                    onClick={() => setShowResetConfirm(false)}
+                    className="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl text-xs font-bold transition-all"
+                  >
+                    إلغاء وتراجع
+                  </button>
+                  <button
+                    onClick={handleResetScores}
+                    className="bg-red-600 hover:bg-red-500 text-white px-6 py-2.5 rounded-xl text-xs font-bold transition-all shadow-[0_0_15px_rgba(239,68,68,0.2)]"
+                  >
+                    نعم، تصفير السكور
                   </button>
                 </div>
               </div>
