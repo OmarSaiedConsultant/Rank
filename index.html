@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>بكرة القرعة التدريبية التفاعلية</title>
+  
+  <!-- Tailwind CSS للتحكم الكامل بالتصميم الإبداعي -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- مكتبات React و ReactDOM للتشغيل المباشر داخل المتصفح -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- Babel لمترجم الأكواد التفاعلية JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- مكتبات Firebase بنسخة التوافق السريع والآمن -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes zoomIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .animate-fadeIn {
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+    .animate-zoomIn {
+      animation: zoomIn 0.2s ease-out forwards;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.3);
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.3);
+      border-radius: 3px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(99, 102, 241, 0.5);
+    }
+  </style>
+</head>
+<body class="bg-[#090d16] text-slate-100 font-sans selection:bg-indigo-500 selection:text-white">
+
+  <div id="root"></div>
+
+  <!-- الكود البرمجي التفاعلي مكتوب بصيغة Babel ليعمل فوراً في المتصفح -->
+  <script type="text/babel">
+    
+    // إعداد واكتشاف بيئة التشغيل تلقائياً لتفادي أي عطل أو صفحة بيضاء
+    let isFirebaseConfigured = false;
+    let auth = null;
+    let db = null;
+    let appId = 'default-app-id';
+
+    try {
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        const firebaseConfig = JSON.parse(__firebase_config);
+        firebase.initializeApp(firebaseConfig);
+        auth = firebase.auth();
+        db = firebase.firestore();
+        appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        isFirebaseConfigured = true;
+      }
+    } catch (e) {
+      console.warn("إعدادات Firebase غير متوفرة خارج المنصة، سيتم تفعيل نظام الحفظ المحلي المستمر LocalStorage تلقائياً.");
+    }
+
+    // الأيقونات التفاعلية المدمجة
+    const Icons = {
+      Plus: () => (
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+        </svg>
+      ),
+      Minus: () => (
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M20 12H4" />
+        </svg>
+      ),
+      Trash: () => (
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        </svg>
+      ),
+      Trophy: () => (
+        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5a2 2 0 10-2 2h2zm-2 4h4M5 8h14a2 2 0 012 2v3a9 9 0 01-18 0v-3a2 2 0 012-2z" />
+        </svg>
+      ),
+      Users: () => (
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+      ),
+      Database: ({ connected }) => (
+        <span className="flex items-center gap-2 text-xs bg-slate-900 px-3 py-1.5 rounded-full border border-slate-800">
+          <span className={`w-2 h-2 rounded-full ${connected ? 'bg-emerald-500 animate-pulse' : 'bg-indigo-500 animate-pulse'}`}></span>
+          <span className="text-slate-400 font-medium text-[11px]">
+            {connected ? 'حفظ تلقائي سحابي نشط' : 'حفظ محلي فوري وآمن (مستمر)'}
+          </span>
+        </span>
+      ),
+      Edit: () => (
+        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+        </svg>
+      ),
+      Sparkles: () => (
+        <svg className="w-6 h-6 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+        </svg>
+      )
+    };
+
+    // مؤثرات صوتية تفاعلية للقرعة
+    const playTickSound = () => {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.setValueAtTime(600, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.04);
+      } catch (e) {}
+    };
+
+    const playFanfareSound = () => {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+          gain.gain.setValueAtTime(0.12, now + idx * 0.1);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.3);
+          osc.start(now + idx * 0.1);
+          osc.stop(now + idx * 0.1 + 0.3);
+        });
+      } catch (e) {}
+    };
+
+    function App() {
+      const [user, setUser] = React.useState(null);
+      const [loading, setLoading] = React.useState(true);
+      const [activeRoomId, setActiveRoomId] = React.useState('room1');
+      
+      const defaultRooms = {
+        room1: {
+          id: 'room1',
+          name: 'القاعة التدريبية الأولى',
+          trainees: [
+            { id: 't1', name: 'أحمد علوي', score: 15 },
+            { id: 't2', name: 'سارة الشريف', score: 25 },
+            { id: 't3', name: 'محمود عبد الرحمن', score: 10 },
+            { id: 't4', name: 'ياسمين ممدوح', score: 30 },
+            { id: 't5', name: 'كريم عبد العزيز', score: 5 },
+            { id: 't6', name: 'فاطمة عمر', score: 20 }
+          ]
+        },
+        room2: {
+          id: 'room2',
+          name: 'ورشة العمل التطبيقية',
+          trainees: [
+            { id: 't7', name: 'عمر الفاروق', score: 0 },
+            { id: 't8', name: 'هدى البشير', score: 0 },
+            { id: 't9', name: 'مصطفى كامل', score: 0 }
+          ]
+        },
+        room3: {
+          id: 'room3',
+          name: 'قاعة العصف الذهني',
+          trainees: []
+        }
+      };
+
+      const [rooms, setRooms] = React.useState(defaultRooms);
+      const [newTraineeName, setNewTraineeName] = React.useState('');
+      const [bulkText, setBulkText] = React.useState('');
+      const [showBulkAdd, setShowBulkAdd] = React.useState(false);
+      const [showLeaderboard, setShowLeaderboard] = React.useState(false);
+      const [isEditingRoomName, setIsEditingRoomName] = React.useState(false);
+      const [editedRoomName, setEditedRoomName] = React.useState('');
+
+      const [primaryWinner, setPrimaryWinner] = React.useState(null);
+      const [secondaryWinner, setSecondaryWinner] = React.useState(null);
+      const [isSpinningPrimary, setIsSpinningPrimary] = React.useState(false);
+      const [isSpinningSecondary, setIsSpinningSecondary] = React.useState(false);
+      
+      const primaryWheelAngleRef = React.useRef(0);
+      const secondaryWheelAngleRef = React.useRef(0);
+
+      // تسجيل الدخول والتوثيق الآمن في حال وجود Firebase
+      React.useEffect(() => {
+        if (!isFirebaseConfigured) {
+          setUser({ uid: 'local-trainer' });
+          return;
+        }
+
+        const initAuth = async () => {
+          try {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+              await auth.signInWithCustomToken(__initial_auth_token);
+            } else {
+              await auth.signInAnonymously();
+            }
+          } catch (error) {
+            console.error("خطأ في التحقق من الصلاحيات:", error);
+          }
+        };
+        initAuth();
+        const unsubscribe = auth.onAuthStateChanged(setUser);
+        return () => unsubscribe();
+      }, []);
+
+      // جلب البيانات واستخدام الحفظ الاحتياطي في حال عدم الاتصال بـ Firebase
+      React.useEffect(() => {
+        if (!user) return;
+
+        if (!isFirebaseConfigured) {
+          // جلب البيانات محلياً من المتصفح مباشرة (الأسماء والدرجات المحدثة)
+          const localData = localStorage.getItem('training_draw_rooms_v2');
+          if (localData) {
+            try {
+              setRooms(JSON.parse(localData));
+            } catch (e) {
+              setRooms(defaultRooms);
+            }
+          } else {
+            setRooms(defaultRooms);
+          }
+          setLoading(false);
+          return;
+        }
+
+        // في حال توفر Firebase داخل المنصة
+        const docRef = db.doc(`artifacts/${appId}/users/${user.uid}/trainingData/roomsState`);
+        const unsubscribe = docRef.onSnapshot((docSnap) => {
+          if (docSnap.exists) {
+            const fetchedData = docSnap.data().rooms;
+            if (fetchedData) {
+              setRooms(fetchedData);
+            }
+          } else {
+            docRef.set({ rooms: defaultRooms });
+          }
+          setLoading(false);
+        }, (error) => {
+          console.error("خطأ في الاتصال بقاعدة البيانات:", error);
+          setLoading(false);
+        });
+
+        return () => unsubscribe();
+      }, [user]);
+
+      // حفظ البيانات بشكل موحد ذكي
+      const saveRoomsState = async (updatedRooms) => {
+        setRooms(updatedRooms);
+        
+        // حفظ محلي دائم بالمتصفح
+        localStorage.setItem('training_draw_rooms_v2', JSON.stringify(updatedRooms));
+
+        // حفظ سحابي إن وجد
+        if (isFirebaseConfigured && user) {
+          try {
+            const docRef = db.doc(`artifacts/${appId}/users/${user.uid}/trainingData/roomsState`);
+            await docRef.set({ rooms: updatedRooms });
+          } catch (error) {
+            console.error("تعذر حفظ التغييرات سحابياً:", error);
+          }
+        }
+      };
+
+      const currentRoom = rooms[activeRoomId] || { id: activeRoomId, name: '', trainees: [] };
+
+      const handleSaveRoomName = () => {
+        if (!editedRoomName.trim()) return;
+        const updated = {
+          ...rooms,
+          [activeRoomId]: {
+            ...currentRoom,
+            name: editedRoomName.trim()
+          }
+        };
+        saveRoomsState(updated);
+        setIsEditingRoomName(false);
+      };
+
+      const handleAddTrainee = (e) => {
+        e.preventDefault();
+        if (!newTraineeName.trim()) return;
+        
+        const newTrainee = {
+          id: 't_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+          name: newTraineeName.trim(),
+          score: 0
+        };
+
+        const updated = {
+          ...rooms,
+          [activeRoomId]: {
+            ...currentRoom,
+            trainees: [...currentRoom.trainees, newTrainee]
+          }
+        };
+
+        saveRoomsState(updated);
+        setNewTraineeName('');
+      };
+
+      const handleBulkAdd = () => {
+        if (!bulkText.trim()) return;
+        const lines = bulkText.split(/[\n,，]+/).map(name => name.trim()).filter(name => name.length > 0);
+        
+        const newTrainees = lines.map((name, index) => ({
+          id: 't_' + (Date.now() + index) + '_' + Math.random().toString(36).substr(2, 4),
+          name,
+          score: 0
+        }));
+
+        const updated = {
+          ...rooms,
+          [activeRoomId]: {
+            ...currentRoom,
+            trainees: [...currentRoom.trainees, ...newTrainees]
+          }
+        };
+
+        saveRoomsState(updated);
+        setBulkText('');
+        setShowBulkAdd(false);
+      };
+
+      const handleDeleteTrainee = (traineeId) => {
+        if (primaryWinner && primaryWinner.id === traineeId) setPrimaryWinner(null);
+        if (secondaryWinner && secondaryWinner.id === traineeId) setSecondaryWinner(null);
+
+        const updated = {
+          ...rooms,
+          [activeRoomId]: {
+            ...currentRoom,
+            trainees: currentRoom.trainees.filter(t => t.id !== traineeId)
+          }
+        };
+
+        saveRoomsState(updated);
+      };
+
+      const handleUpdateScore = (traineeId, increment) => {
+        const updated = {
+          ...rooms,
+          [activeRoomId]: {
+            ...currentRoom,
+            trainees: currentRoom.trainees.map(t => {
+              if (t.id === traineeId) {
+                const newScore = Math.max(0, t.score + increment);
+                return { ...t, score: newScore };
+              }
+              return t;
+            })
+          }
+        };
+
+        saveRoomsState(updated);
+      };
+
+      const handleSetScore = (traineeId, rawValue) => {
+        const parsed = parseInt(rawValue, 10);
+        const scoreToSave = isNaN(parsed) ? 0 : Math.max(0, parsed);
+
+        const updated = {
+          ...rooms,
+          [activeRoomId]: {
+            ...currentRoom,
+            trainees: currentRoom.trainees.map(t => {
+              if (t.id === traineeId) {
+                return { ...t, score: scoreToSave };
+              }
+              return t;
+            })
+          }
+        };
+
+        saveRoomsState(updated);
+      };
+
+      const handleResetScores = () => {
+        const updated = {
+          ...rooms,
+          [activeRoomId]: {
+            ...currentRoom,
+            trainees: currentRoom.trainees.map(t => ({ ...t, score: 0 }))
+          }
+        };
+        saveRoomsState(updated);
+      };
+
+      // دوران العجلة الأساسية
+      const spinPrimaryWheel = () => {
+        if (isSpinningPrimary || isSpinningSecondary) return;
+        if (currentRoom.trainees.length === 0) return;
+
+        setIsSpinningPrimary(true);
+        setPrimaryWinner(null);
+        setSecondaryWinner(null);
+
+        const randomIndex = Math.floor(Math.random() * currentRoom.trainees.length);
+        const selectedTrainee = currentRoom.trainees[randomIndex];
+
+        const segmentAngle = (2 * Math.PI) / currentRoom.trainees.length;
+        const startAngle = primaryWheelAngleRef.current;
+        const targetAngle = startAngle + (8 * Math.PI * 2) - (randomIndex * segmentAngle) - (segmentAngle / 2);
+
+        const duration = 4000;
+        const startTime = performance.now();
+
+        const animate = (time) => {
+          const elapsed = time - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          
+          const ease = 1 - Math.pow(1 - progress, 5);
+          const currentAngle = startAngle + (targetAngle - startAngle) * ease;
+          primaryWheelAngleRef.current = currentAngle;
+
+          if (Math.floor(currentAngle / (segmentAngle / 2)) % 2 === 0) {
+            playTickSound();
+          }
+
+          if (progress < 1) {
+            requestAnimationFrame(animate);
+          } else {
+            setIsSpinningPrimary(false);
+            setPrimaryWinner(selectedTrainee);
+            playFanfareSound();
+          }
+        };
+
+        requestAnimationFrame(animate);
+      };
+
+      // دوران العجلة الفرعية
+      const spinSecondaryWheel = () => {
+        if (isSpinningPrimary || isSpinningSecondary) return;
+        
+        const availableTrainees = currentRoom.trainees.filter(t => t.id !== (primaryWinner ? primaryWinner.id : null));
+
+        if (availableTrainees.length === 0) return;
+
+        setIsSpinningSecondary(true);
+        setSecondaryWinner(null);
+
+        const randomIndex = Math.floor(Math.random() * availableTrainees.length);
+        const selectedTrainee = availableTrainees[randomIndex];
+
+        const segmentAngle = (2 * Math.PI) / availableTrainees.length;
+        const startAngle = secondaryWheelAngleRef.current;
+        const targetAngle = startAngle + (8 * Math.PI * 2) - (randomIndex * segmentAngle) - (segmentAngle / 2);
+
+        const duration = 4000;
+        const startTime = performance.now();
+
+        const animate = (time) => {
+          const elapsed = time - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          
+          const ease = 1 - Math.pow(1 - progress, 5);
+          const currentAngle = startAngle + (targetAngle - startAngle) * ease;
+          secondaryWheelAngleRef.current = currentAngle;
+
+          if (Math.floor(currentAngle / (segmentAngle / 2)) % 2 === 0) {
+            playTickSound();
+          }
+
+          if (progress < 1) {
+            requestAnimationFrame(animate);
+          } else {
+            setIsSpinningSecondary(false);
+            setSecondaryWinner(selectedTrainee);
+            playFanfareSound();
+          }
+        };
+
+        requestAnimationFrame(animate);
+      };
+
+      // سحب تفاعلي مزدوج متكامل ومتزامن
+      const spinBothWheelsSynchronized = () => {
+        if (isSpinningPrimary || isSpinningSecondary) return;
+        if (currentRoom.trainees.length < 2) return;
+
+        setIsSpinningPrimary(true);
+        setPrimaryWinner(null);
+        setSecondaryWinner(null);
+
+        const randomPrimaryIndex = Math.floor(Math.random() * currentRoom.trainees.length);
+        const primarySelected = currentRoom.trainees[randomPrimaryIndex];
+
+        const primarySegmentAngle = (2 * Math.PI) / currentRoom.trainees.length;
+        const pStartAngle = primaryWheelAngleRef.current;
+        const pTargetAngle = pStartAngle + (7 * Math.PI * 2) - (randomPrimaryIndex * primarySegmentAngle) - (primarySegmentAngle / 2);
+
+        const duration = 3500;
+        const startTime = performance.now();
+
+        const animatePrimary = (time) => {
+          const elapsed = time - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          const ease = 1 - Math.pow(1 - progress, 5);
+          const currentAngle = pStartAngle + (pTargetAngle - pStartAngle) * ease;
+          primaryWheelAngleRef.current = currentAngle;
+
+          if (Math.floor(currentAngle / (primarySegmentAngle / 2)) % 2 === 0) {
+            playTickSound();
+          }
+
+          if (progress < 1) {
+            requestAnimationFrame(animatePrimary);
+          } else {
+            setIsSpinningPrimary(false);
+            setPrimaryWinner(primarySelected);
+            playFanfareSound();
+
+            const filteredTrainees = currentRoom.trainees.filter(t => t.id !== primarySelected.id);
+            setIsSpinningSecondary(true);
+
+            const randomSecIndex = Math.floor(Math.random() * filteredTrainees.length);
+            const secSelected = filteredTrainees[randomSecIndex];
+
+            const secSegmentAngle = (2 * Math.PI) / filteredTrainees.length;
+            const sStartAngle = secondaryWheelAngleRef.current;
+            const sTargetAngle = sStartAngle + (6 * Math.PI * 2) - (randomSecIndex * secSegmentAngle) - (secSegmentAngle / 2);
+
+            const secDuration = 3500;
+            const secStartTime = performance.now();
+
+            const animateSecondary = (secTime) => {
+              const secElapsed = secTime - secStartTime;
+              const secProgress = Math.min(secElapsed / secDuration, 1);
+              const secEase = 1 - Math.pow(1 - secProgress, 5);
+              const currentSecAngle = sStartAngle + (sTargetAngle - sStartAngle) * secEase;
+              secondaryWheelAngleRef.current = currentSecAngle;
+
+              if (Math.floor(currentSecAngle / (secSegmentAngle / 2)) % 2 === 0) {
+                playTickSound();
+              }
+
+              if (secProgress < 1) {
+                requestAnimationFrame(animateSecondary);
+              } else {
+                setIsSpinningSecondary(false);
+                setSecondaryWinner(secSelected);
+                playFanfareSound();
+              }
+            };
+
+            requestAnimationFrame(animateSecondary);
+          }
+        };
+
+        requestAnimationFrame(animatePrimary);
+      };
+
+      if (loading) {
+        return (
+          <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white" dir="rtl">
+            <div className="w-16 h-16 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+            <p className="text-indigo-300 animate-pulse text-lg font-medium">جاري مزامنة بياناتك التدريبية مع السحابة...</p>
+          </div>
+        );
+      }
+
+      return (
+        <div className="min-h-screen bg-[#090d16] text-slate-100 selection:bg-indigo-500 selection:text-white" dir="rtl">
+          
+          <header className="border-b border-slate-900 bg-slate-950/80 backdrop-blur-md sticky top-0 z-40 px-4 py-3.5">
+            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="bg-gradient-to-tr from-indigo-500 to-violet-500 p-2.5 rounded-2xl shadow-[0_0_20px_rgba(99,102,241,0.3)]">
+                  <Icons.Sparkles />
+                </div>
+                <div>
+                  <h1 className="text-xl font-extrabold bg-gradient-to-r from-white via-slate-200 to-indigo-200 bg-clip-text text-transparent">
+                    بكرة القرعة التدريبية التفاعلية
+                  </h1>
+                  <p className="text-[11px] text-slate-400 mt-0.5">منصة تفاعلية متطورة للمدرب المحترف وورش العمل</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <Icons.Database connected={isFirebaseConfigured} />
+              </div>
+            </div>
+          </header>
+
+          <main className="max-w-7xl mx-auto p-4 lg:p-6 space-y-6">
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {Object.keys(rooms).map((roomId) => {
+                const isActive = activeRoomId === roomId;
+                const room = rooms[roomId];
+                return (
+                  <button
+                    key={roomId}
+                    onClick={() => {
+                      setActiveRoomId(roomId);
+                      setPrimaryWinner(null);
+                      setSecondaryWinner(null);
+                    }}
+                    className={`p-4 rounded-2xl border transition-all text-right flex items-center justify-between group relative overflow-hidden ${
+                      isActive
+                        ? 'border-indigo-500 bg-indigo-500/10 shadow-[0_0_25px_rgba(99,102,241,0.15)] text-white'
+                        : 'border-slate-900 bg-slate-900/40 hover:bg-slate-900/80 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {isActive && (
+                      <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/10 to-violet-500/10 animate-pulse pointer-events-none" />
+                    )}
+                    <div className="flex items-center gap-3 z-10">
+                      <div className={`p-2 rounded-xl transition-all ${
+                        isActive ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-slate-400 group-hover:bg-slate-700'
+                      }`}>
+                        <Icons.Users />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-sm line-clamp-1">{room.name}</h3>
+                        <p className="text-xs text-slate-500 mt-0.5">{room.trainees.length} متدربين</p>
+                      </div>
+                    </div>
+                    <div className={`text-xs px-2.5 py-1 rounded-full font-medium z-10 ${
+                      isActive ? 'bg-indigo-500/20 text-indigo-300' : 'bg-slate-800 text-slate-500'
+                    }`}>
+                      {roomId === 'room1' ? 'قاعة 1' : roomId === 'room2' ? 'قاعة 2' : 'قاعة 3'}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="bg-slate-900/30 border border-slate-900 rounded-3xl p-5 backdrop-blur-sm flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-3 w-full md:w-auto">
+                {isEditingRoomName ? (
+                  <div className="flex items-center gap-2 w-full md:w-auto">
+                    <input
+                      type="text"
+                      value={editedRoomName}
+                      onChange={(e) => setEditedRoomName(e.target.value)}
+                      className="bg-slate-950 border border-indigo-500/50 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full md:w-64 font-medium"
+                      placeholder="اسم القاعة التدريبية..."
+                      autoFocus
+                    />
+                    <button
+                      onClick={handleSaveRoomName}
+                      className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-3 py-2 rounded-xl transition-all font-semibold"
+                    >
+                      حفظ
+                    </button>
+                    <button
+                      onClick={() => setIsEditingRoomName(false)}
+                      className="bg-slate-800 hover:bg-slate-700 text-slate-400 text-xs px-3 py-2 rounded-xl"
+                    >
+                      إلغاء
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-3">
+                    <h2 className="text-xl font-bold text-slate-200">{currentRoom.name}</h2>
+                    <button
+                      onClick={() => {
+                        setEditedRoomName(currentRoom.name);
+                        setIsEditingRoomName(true);
+                      }}
+                      className="text-slate-500 hover:text-indigo-400 p-1.5 rounded-lg hover:bg-slate-800/60 transition-all"
+                      title="تعديل اسم القاعة"
+                    >
+                      <Icons.Edit />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2.5 w-full md:w-auto justify-end">
+                <button
+                  onClick={() => setShowLeaderboard(true)}
+                  className="bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/20 px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2"
+                >
+                  <Icons.Trophy />
+                  عرض ترتيب الدوري والسكور
+                </button>
+                <button
+                  onClick={() => setShowBulkAdd(true)}
+                  className="bg-indigo-600/15 hover:bg-indigo-600/25 text-indigo-400 border border-indigo-500/20 px-4 py-2 rounded-xl text-xs font-bold transition-all"
+                >
+                  + إضافة جماعية للأسماء
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              
+              <div className="lg:col-span-4 bg-slate-950/40 border border-slate-900 rounded-3xl p-5 flex flex-col max-h-[700px] overflow-hidden">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-bold text-slate-300 flex items-center gap-2 text-sm">
+                    <span className="w-2 h-2 rounded-full bg-indigo-500"></span>
+                    قائمة متدربي القاعة ({currentRoom.trainees.length})
+                  </h3>
+                </div>
+
+                <form onSubmit={handleAddTrainee} className="flex gap-2 mb-4">
+                  <input
+                    type="text"
+                    value={newTraineeName}
+                    onChange={(e) => setNewTraineeName(e.target.value)}
+                    placeholder="اسم المتدرب..."
+                    className="bg-slate-900/60 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 flex-1 transition-all"
+                  />
+                  <button
+                    type="submit"
+                    className="bg-indigo-600 hover:bg-indigo-500 text-white p-2.5 rounded-xl transition-all"
+                  >
+                    <Icons.Plus />
+                  </button>
+                </form>
+
+                <div className="flex-1 overflow-y-auto pr-1 space-y-2 custom-scrollbar">
+                  {currentRoom.trainees.length === 0 ? (
+                    <div className="text-center py-12 text-slate-500 text-xs">
+                      <p>لا يوجد متدربين في هذه القاعة حتى الآن.</p>
+                      <p className="mt-1">أضف بعض الأسماء في الأعلى للبدء!</p>
+                    </div>
+                  ) : (
+                    currentRoom.trainees.map((trainee, index) => {
+                      const isWinner1 = primaryWinner?.id === trainee.id;
+                      const isWinner2 = secondaryWinner?.id === trainee.id;
+                      
+                      return (
+                        <div
+                          key={trainee.id}
+                          className={`p-3 rounded-xl flex items-center justify-between border transition-all ${
+                            isWinner1
+                              ? 'bg-indigo-500/10 border-indigo-500/60 shadow-[0_0_12px_rgba(99,102,241,0.1)]'
+                              : isWinner2
+                              ? 'bg-amber-500/10 border-amber-500/60 shadow-[0_0_12px_rgba(245,158,11,0.1)]'
+                              : 'bg-slate-900/40 border-slate-900/80 hover:border-slate-800'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 overflow-hidden">
+                            <span className="text-[10px] font-bold text-slate-500 w-4">
+                              {index + 1}
+                            </span>
+                            <div>
+                              <p className="font-semibold text-xs text-slate-200 line-clamp-1">
+                                {trainee.name}
+                              </p>
+                              {isWinner1 && (
+                                <span className="text-[9px] bg-indigo-500/20 text-indigo-300 font-bold px-1.5 py-0.5 rounded-md mt-0.5 inline-block">
+                                  الفائز الأساسي 🌟
+                                </span>
+                              )}
+                              {isWinner2 && (
+                                <span className="text-[9px] bg-amber-500/20 text-amber-300 font-bold px-1.5 py-0.5 rounded-md mt-0.5 inline-block">
+                                  الفائز الفرعي 💫
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <div className="flex items-center bg-slate-950 rounded-lg p-0.5 border border-slate-900">
+                              <button
+                                onClick={() => handleUpdateScore(trainee.id, -1)}
+                                className="p-1 hover:bg-slate-900 rounded text-slate-400 hover:text-rose-400 transition-all"
+                                type="button"
+                              >
+                                <Icons.Minus />
+                              </button>
+                              <input
+                                type="number"
+                                value={trainee.score}
+                                onChange={(e) => handleSetScore(trainee.id, e.target.value)}
+                                onFocus={(e) => e.target.select()}
+                                className="w-10 bg-transparent text-center text-xs font-bold text-slate-300 focus:text-indigo-400 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              />
+                              <button
+                                onClick={() => handleUpdateScore(trainee.id, 1)}
+                                className="p-1 hover:bg-slate-900 rounded text-slate-400 hover:text-emerald-400 transition-all"
+                                type="button"
+                              >
+                                <Icons.Plus />
+                              </button>
+                            </div>
+                            <button
+                              onClick={() => handleDeleteTrainee(trainee.id)}
+                              className="text-slate-600 hover:text-rose-500 p-1.5 rounded-lg hover:bg-slate-900 transition-all"
+                            >
+                              <Icons.Trash />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              <div className="lg:col-span-8 flex flex-col gap-6">
+                
+                {(primaryWinner || secondaryWinner) && (
+                  <div className="bg-gradient-to-r from-indigo-950/40 via-purple-950/30 to-amber-950/40 border border-indigo-500/20 rounded-3xl p-6 text-center animate-fadeIn relative overflow-hidden shadow-[0_0_30px_rgba(99,102,241,0.1)]">
+                    <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
+                      <Icons.Sparkles />
+                    </div>
+                    
+                    <h4 className="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-4">
+                      المواجهة التفاعلية الحالية
+                    </h4>
+
+                    <div className="flex flex-col md:flex-row items-center justify-center gap-6 md:gap-12 relative">
+                      <div className="bg-indigo-500/10 border border-indigo-500/30 px-6 py-4 rounded-2xl w-full max-w-[240px] shadow-[0_0_15px_rgba(99,102,241,0.1)]">
+                        <p className="text-[10px] text-indigo-300 font-bold mb-1">المتدرب الأساسي</p>
+                        <p className="text-lg font-extrabold text-white truncate">
+                          {primaryWinner ? primaryWinner.name : 'بانتظار السحب...'}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-col items-center">
+                        <span className="text-xs text-purple-400 bg-purple-500/10 border border-purple-500/20 px-3 py-1 rounded-full font-bold">
+                          ⚔️ يتفاعل مع
+                        </span>
+                        <span className="hidden md:block text-2xl text-purple-400 mt-2">➔</span>
+                      </div>
+
+                      <div className="bg-amber-500/10 border border-amber-500/30 px-6 py-4 rounded-2xl w-full max-w-[240px] shadow-[0_0_15px_rgba(245,158,11,0.1)]">
+                        <p className="text-[10px] text-amber-300 font-bold mb-1">المتدرب الفرعي</p>
+                        <p className="text-lg font-extrabold text-white truncate">
+                          {secondaryWinner ? secondaryWinner.name : 'بانتظار السحب...'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 pt-4 border-t border-slate-900 flex justify-center gap-3">
+                      {primaryWinner && (
+                        <button
+                          onClick={() => handleUpdateScore(primaryWinner.id, 5)}
+                          className="bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white text-[11px] font-bold px-4 py-2 rounded-xl border border-indigo-500/20 hover:border-transparent transition-all"
+                        >
+                          كافئ الأساسي (+5 سكور)
+                        </button>
+                      )}
+                      {secondaryWinner && (
+                        <button
+                          onClick={() => handleUpdateScore(secondaryWinner.id, 5)}
+                          className="bg-amber-600/20 hover:bg-amber-600 text-amber-300 hover:text-white text-[11px] font-bold px-4 py-2 rounded-xl border border-amber-500/20 hover:border-transparent transition-all"
+                        >
+                          كافئ الفرعي (+5 سكور)
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div className="bg-slate-950/40 border border-slate-900 rounded-3xl p-6 flex flex-col items-center">
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
+                    
+                    <div className="flex flex-col items-center gap-4">
+                      <div className="text-center">
+                        <span className="inline-block px-3 py-1 bg-indigo-500/10 border border-indigo-500/20 rounded-full text-xs font-bold text-indigo-300 mb-1">
+                          القرعة الأساسية
+                        </span>
+                        <h4 className="text-sm font-bold text-slate-300">البكرة الأساسية</h4>
+                      </div>
+
+                      <div className="relative aspect-square w-full max-w-[280px]">
+                        <WheelCanvas
+                          trainees={currentRoom.trainees}
+                          spinning={isSpinningPrimary}
+                          angle={primaryWheelAngleRef.current}
+                          isPrimary={true}
+                        />
+                      </div>
+
+                      <button
+                        onClick={spinPrimaryWheel}
+                        disabled={isSpinningPrimary || isSpinningSecondary || currentRoom.trainees.length === 0}
+                        className="w-full max-w-[220px] bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 active:scale-95 text-white py-3 px-4 rounded-2xl text-xs font-bold transition-all shadow-[0_4px_20px_rgba(99,102,241,0.25)] disabled:opacity-40"
+                      >
+                        {isSpinningPrimary ? 'جاري السحب الأساسي...' : 'سحب المتدرب الأول'}
+                      </button>
+                    </div>
+
+                    <div className="flex flex-col items-center gap-4">
+                      <div className="text-center">
+                        <span className="inline-block px-3 py-1 bg-amber-500/10 border border-amber-500/20 rounded-full text-xs font-bold text-amber-300 mb-1">
+                          القرعة الفرعية
+                        </span>
+                        <h4 className="text-sm font-bold text-slate-300">البكرة الفرعية</h4>
+                      </div>
+
+                      <div className="relative aspect-square w-full max-w-[280px]">
+                        <WheelCanvas
+                          trainees={currentRoom.trainees.filter(t => t.id !== (primaryWinner ? primaryWinner.id : null))}
+                          spinning={isSpinningSecondary}
+                          angle={secondaryWheelAngleRef.current}
+                          isPrimary={false}
+                        />
+                      </div>
+
+                      <button
+                        onClick={spinSecondaryWheel}
+                        disabled={
+                          isSpinningPrimary || 
+                          isSpinningSecondary || 
+                          currentRoom.trainees.filter(t => t.id !== (primaryWinner ? primaryWinner.id : null)).length === 0
+                        }
+                        className="w-full max-w-[220px] bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 active:scale-95 text-slate-950 py-3 px-4 rounded-2xl text-xs font-bold transition-all shadow-[0_4px_20px_rgba(245,158,11,0.25)] disabled:opacity-40"
+                      >
+                        {isSpinningSecondary ? 'جاري السحب الفرعي...' : 'سحب المتدرب الثاني'}
+                      </button>
+                    </div>
+
+                  </div>
+
+                  <div className="mt-8 pt-6 border-t border-slate-900 w-full flex justify-center">
+                    <button
+                      onClick={spinBothWheelsSynchronized}
+                      disabled={isSpinningPrimary || isSpinningSecondary || currentRoom.trainees.length < 2}
+                      className="bg-gradient-to-r from-indigo-500 via-purple-600 to-amber-500 hover:opacity-90 active:scale-95 text-white py-3.5 px-8 rounded-2xl text-xs font-bold transition-all shadow-[0_0_25px_rgba(168,85,247,0.3)] disabled:opacity-40"
+                    >
+                      سحب زوجي متزامن ومبارزة تفاعلية ⚔️
+                    </button>
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+
+          </main>
+
+          {showBulkAdd && (
+            <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-lg p-6 relative animate-zoomIn">
+                <h3 className="text-lg font-bold text-slate-100 mb-2">إضافة جماعية سريعة للمتدربين</h3>
+                <p className="text-xs text-slate-400 mb-4">
+                  ضع كل اسم في سطر مستقل أو افصل بينهم بفاصلة (،).
+                </p>
+
+                <textarea
+                  value={bulkText}
+                  onChange={(e) => setBulkText(e.target.value)}
+                  placeholder="محمد أحمد&#10;ريم الهاشمي&#10;عبدالله الحربي"
+                  rows={8}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-2xl p-4 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-all font-sans"
+                />
+
+                <div className="flex items-center justify-end gap-3 mt-5">
+                  <button
+                    onClick={() => {
+                      setBulkText('');
+                      setShowBulkAdd(false);
+                    }}
+                    className="text-slate-400 hover:text-slate-200 px-4 py-2 text-xs font-medium"
+                  >
+                    إلغاء
+                  </button>
+                  <button
+                    onClick={handleBulkAdd}
+                    className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl text-xs font-bold transition-all"
+                  >
+                    تأكيد وإضافة المتدربين
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showLeaderboard && (
+            <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-2xl p-6 relative animate-zoomIn max-h-[90vh] flex flex-col">
+                
+                <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-amber-500/10 p-2 rounded-xl text-amber-400">
+                      <Icons.Trophy />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold text-slate-100">جدول ترتيب دوري المتدربين</h3>
+                      <p className="text-xs text-slate-400 mt-0.5">{currentRoom.name}</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setShowLeaderboard(false)}
+                    className="text-slate-400 hover:text-slate-200 text-sm font-bold bg-slate-800 hover:bg-slate-700 w-8 h-8 rounded-full flex items-center justify-center"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto py-4 space-y-2 custom-scrollbar">
+                  {currentRoom.trainees.length === 0 ? (
+                    <div className="text-center py-12 text-slate-500 text-xs">
+                      لا يوجد متدربين لعرض ترتيب الدوري حالياً.
+                    </div>
+                  ) : (
+                    [...currentRoom.trainees]
+                      .sort((a, b) => b.score - a.score)
+                      .map((trainee, index) => {
+                        let rankBadge = null;
+                        if (index === 0 && trainee.score > 0) rankBadge = <span className="text-xl">🏆</span>;
+                        else if (index === 1 && trainee.score > 0) rankBadge = <span className="text-xl">🥈</span>;
+                        else if (index === 2 && trainee.score > 0) rankBadge = <span className="text-xl">🥉</span>;
+                        else rankBadge = <span className="text-xs font-bold text-slate-500">#{index + 1}</span>;
+
+                        return (
+                          <div
+                            key={trainee.id}
+                            className="p-3 bg-slate-950/60 hover:bg-slate-950 border border-slate-800 rounded-2xl flex items-center justify-between transition-all"
+                          >
+                            <div className="flex items-center gap-4">
+                              <div className="w-8 h-8 rounded-xl bg-slate-900 flex items-center justify-center border border-slate-800">
+                                {rankBadge}
+                              </div>
+                              <div>
+                                <p className="font-bold text-sm text-slate-200">{trainee.name}</p>
+                                <p className="text-[10px] text-slate-500">المركز التدريبي الحالي</p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-3">
+                              <span className="text-xs font-medium text-slate-400">النقاط:</span>
+                              <div className="flex items-center bg-slate-900 rounded-xl p-1 border border-slate-800">
+                                <button
+                                  onClick={() => handleUpdateScore(trainee.id, -5)}
+                                  className="px-2 py-1 text-[10px] hover:bg-slate-800 rounded text-rose-400 transition-all font-semibold"
+                                >
+                                  -5
+                                </button>
+                                <button
+                                  onClick={() => handleUpdateScore(trainee.id, -1)}
+                                  className="px-2 py-1 text-[10px] hover:bg-slate-800 rounded text-rose-400 transition-all font-semibold border-r border-slate-800"
+                                >
+                                  -1
+                                </button>
+                                <input
+                                  type="number"
+                                  value={trainee.score}
+                                  onChange={(e) => handleSetScore(trainee.id, e.target.value)}
+                                  onFocus={(e) => e.target.select()}
+                                  className="w-12 bg-transparent text-center text-sm font-black text-amber-400 focus:text-indigo-400 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                />
+                                <button
+                                  onClick={() => handleUpdateScore(trainee.id, 1)}
+                                  className="px-2 py-1 text-[10px] hover:bg-slate-800 rounded text-emerald-400 transition-all font-semibold border-l border-slate-800"
+                                >
+                                  +1
+                                </button>
+                                <button
+                                  onClick={() => handleUpdateScore(trainee.id, 5)}
+                                  className="px-2 py-1 text-[10px] hover:bg-slate-800 rounded text-emerald-400 transition-all font-semibold"
+                                >
+                                  +5
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })
+                  )}
+                </div>
+
+                <div className="pt-4 border-t border-slate-800 flex justify-between items-center gap-4">
+                  <button
+                    onClick={() => {
+                      if (confirm('هل أنت متأكد من تصفير كافة درجات المتدربين في هذه القاعة؟')) {
+                        handleResetScores();
+                      }
+                    }}
+                    className="bg-rose-500/10 hover:bg-rose-500 hover:text-white text-rose-400 px-4 py-2 rounded-xl text-xs font-bold border border-rose-500/20 transition-all"
+                  >
+                    تصفير جميع درجات القاعة
+                  </button>
+                  <button
+                    onClick={() => setShowLeaderboard(false)}
+                    className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl text-xs font-bold transition-all"
+                  >
+                    حفظ العرض والعودة
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+        </div>
+      );
+    }
+
+    function WheelCanvas({ trainees, spinning, angle, isPrimary }) {
+      const canvasRef = React.useRef(null);
+
+      React.useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        
+        const size = 300;
+        canvas.width = size;
+        canvas.height = size;
+        const radius = size / 2;
+
+        const segments = trainees.length > 0 
+          ? trainees 
+          : [{ name: 'أضف متدربين' }, { name: 'القاعة التدريبية' }, { name: 'عجلة جاهزة' }];
+          
+        const count = segments.length;
+        const arcSize = (2 * Math.PI) / count;
+
+        ctx.clearRect(0, 0, size, size);
+
+        ctx.save();
+        ctx.translate(radius, radius);
+        ctx.rotate(angle);
+
+        const primaryPalette = ['#6366f1', '#4f46e5', '#8b5cf6', '#7c3aed', '#ec4899', '#db2777'];
+        const secondaryPalette = ['#f59e0b', '#d97706', '#f43f5e', '#e11d48', '#10b981', '#059669'];
+        const palette = isPrimary ? primaryPalette : secondaryPalette;
+
+        for (let i = 0; i < count; i++) {
+          const startArc = i * arcSize;
+          
+          ctx.beginPath();
+          ctx.fillStyle = palette[i % palette.length];
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, radius - 10, startArc, startArc + arcSize);
+          ctx.lineTo(0, 0);
+          ctx.fill();
+          
+          ctx.strokeStyle = '#090d16';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.save();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          
+          ctx.rotate(startArc + arcSize / 2);
+          
+          const text = segments[i].name;
+          const displayName = text.length > 11 ? text.substring(0, 9) + '..' : text;
+          
+          ctx.fillText(displayName, radius - 25, 0);
+          ctx.restore();
+        }
+        
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(radius, radius, radius - 6, 0, 2 * Math.PI);
+        ctx.strokeStyle = isPrimary ? '#818cf8' : '#fbbf24';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(radius, 14);
+        ctx.beginPath();
+        ctx.moveTo(-12, -12);
+        ctx.lineTo(12, -12);
+        ctx.lineTo(0, 12);
+        ctx.closePath();
+        ctx.fillStyle = isPrimary ? '#818cf8' : '#fbbf24';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(radius, radius, 22, 0, 2 * Math.PI);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(radius, radius, 6, 0, 2 * Math.PI);
+        ctx.fillStyle = isPrimary ? '#818cf8' : '#fbbf24';
+        ctx.fill();
+
+      }, [trainees, angle, isPrimary]);
+
+      return (
+        <canvas
+          ref={canvasRef}
+          className={`w-full h-full rounded-full ${spinning ? 'scale-[1.01]' : 'scale-100'} transition-transform duration-300`}
+        />
+      );
+    }
+
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+</html>
